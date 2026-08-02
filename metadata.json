@@ -1,0 +1,6 @@
+{
+  "name": "4x4 Tic Tac Toe",
+  "description": "A tactical 4x4 Tic-Tac-Toe web game featuring 4-in-a-row instant wins, 3-in-a-row scoring tiebreakers, AI with Easy/Medium/Hard Minimax Alpha-Beta levels, rules modal, and Firestore game history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4X4 Tic Tac Toe - 4x4 틱택토 웹 게임</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  
+  <!-- Google Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #081425;
+      color: #d8e3fb;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    /* Neumorphic Extruded Shadow (Unselected Cell) */
+    .neumorphic-cell {
+      background: #152031;
+      box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.45), 
+                  -4px -4px 10px rgba(255, 255, 255, 0.03);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .neumorphic-cell:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 8px 8px 18px rgba(0, 0, 0, 0.55), 
+                  -5px -5px 12px rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(173, 198, 255, 0.2);
+    }
+
+    /* Neumorphic Inset/Pressed Shadow (Occupied Cell) */
+    .neumorphic-pressed {
+      background: #111c2d;
+      box-shadow: inset 5px 5px 10px rgba(0, 0, 0, 0.6), 
+                  inset -4px -4px 8px rgba(255, 255, 255, 0.02);
+    }
+
+    /* Glassmorphism Cards */
+    .glass-card {
+      background: rgba(21, 32, 49, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Glowing Effect */
+    .blue-glow {
+      filter: drop-shadow(0 0 10px rgba(173, 198, 255, 0.6));
+    }
+
+    .coral-glow {
+      filter: drop-shadow(0 0 10px rgba(255, 179, 176, 0.6));
+    }
+
+    .mint-glow {
+      filter: drop-shadow(0 0 12px rgba(93, 217, 208, 0.8));
+    }
+
+    /* Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.8; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+
+    .winning-cell {
+      background: #00302d !important;
+      border: 2px solid #5dd9d0 !important;
+      animation: pulseGlow 1.2s infinite ease-in-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #081425;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a3548;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #424754;
+    }
+  </style>
+
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "background": "#081425",
+            "surface": "#081425",
+            "surface-container": "#152031",
+            "surface-container-high": "#1f2a3c",
+            "surface-container-highest": "#2a3548",
+            "primary": "#adc6ff",
+            "on-primary": "#002e6a",
+            "primary-container": "#4d8eff",
+            "secondary": "#ffb3b0",
+            "on-secondary": "#68000f",
+            "secondary-container": "#901822",
+            "tertiary": "#5dd9d0",
+            "on-surface": "#d8e3fb",
+            "on-surface-variant": "#c2c6d6",
+            "outline": "#8c909f"
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between pb-6">
+
+  <!-- Header / Navigation Bar -->
+  <header class="w-full max-w-xl px-4 py-4 flex items-center justify-between z-10">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shadow-lg">
+        <span class="font-extrabold text-lg text-white tracking-widest">4x4</span>
+      </div>
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight text-on-surface">4X4 Tic Tac Toe</h1>
+        <p class="text-xs text-on-surface-variant">전략 틱택토 & 연속 3목 점수제</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Firestore Status Indicator -->
+      <div id="dbStatusBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-surface-container-high text-on-surface-variant border border-white/5" title="Firestore 연동 상태">
+        <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-yellow-400"></span>
+        <span id="dbStatusText">연결 중...</span>
+      </div>
+
+      <!-- Help Modal Button -->
+      <button id="openRulesBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-bold text-xs border border-primary/20 transition-all active:scale-95 shadow-md">
+        <span class="material-symbols-outlined text-sm">help</span>
+        <span>게임 규칙</span>
+      </button>
+
+      <!-- History Modal Button -->
+      <button id="openHistoryBtn" class="p-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface border border-white/5 transition-all active:scale-95 shadow-md" title="전적 기록">
+        <span class="material-symbols-outlined text-base">history</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Game Container -->
+  <main class="w-full max-w-md px-4 flex-1 flex flex-col items-center justify-center gap-5 my-2">
+
+    <!-- Mode Setup Card (When configuring game settings) -->
+    <div id="setupCard" class="w-full glass-card rounded-2xl p-5 space-y-4 shadow-2xl transition-all">
+      <div class="text-center space-y-1">
+        <h2 class="text-lg font-bold text-on-surface">게임 모드 선택</h2>
+        <p class="text-xs text-on-surface-variant">친구와 대결하거나 AI 스마트 봇에 도전하세요</p>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="modeAiBtn" class="p-3.5 rounded-xl border-2 border-primary bg-primary/10 text-primary font-bold text-sm flex flex-col items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-2xl">smart_toy</span>
+          <span>AI 대진 모드</span>
+        </button>
+        <button id="modePassBtn" class="p-3.5 rounded-xl border-2 border-transparent bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-bold text-sm flex flex-col items-center gap-1.5 transition-all">
+          <span class="material-symbols-outlined text-2xl">group</span>
+          <span>2인용 (Pass & Play)</span>
+        </button>
+      </div>
+
+      <!-- AI Options (Only shown if AI mode selected) -->
+      <div id="aiOptionsGroup" class="space-y-3 pt-2 border-t border-white/5">
+        <!-- Turn Selection -->
+        <div>
+          <label class="block text-xs font-bold text-on-surface-variant mb-1.5">플레이어 턴 선택</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="turnFirstBtn" class="py-2 rounded-lg text-xs font-bold border border-primary bg-primary/20 text-primary">선공 (O)</button>
+            <button id="turnSecondBtn" class="py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant hover:text-on-surface">후공 (X)</button>
+          </div>
+        </div>
+
+        <!-- Difficulty Selection -->
+        <div>
+          <label class="block text-xs font-bold text-on-surface-variant mb-1.5">AI 난이도 설정</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="diffEasyBtn" class="py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant hover:text-on-surface">초급 (Easy)</button>
+            <button id="diffMediumBtn" class="py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant hover:text-on-surface">중급 (Med)</button>
+            <button id="diffHardBtn" class="py-2 rounded-lg text-xs font-bold border border-secondary bg-secondary/20 text-secondary">고급 (Hard)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start Button -->
+      <button id="startGameBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-primary-container to-primary text-on-primary-container font-extrabold text-sm shadow-lg hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-lg">play_arrow</span>
+        <span>게임 시작하기</span>
+      </button>
+    </div>
+
+    <!-- Active In-Game Panel (Scoreboard & Live Board) -->
+    <div id="gamePanel" class="w-full flex flex-col gap-4">
+
+      <!-- Scoreboard & Status Header -->
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between shadow-xl">
+        <!-- Player 1 Score -->
+        <div id="p1Card" class="flex-1 flex flex-col items-center p-2.5 rounded-xl bg-surface-container border-2 border-primary/40 transition-all">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-primary blue-glow"></span>
+            <span id="p1Name" class="text-xs font-extrabold text-primary">Player 1 (O)</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="p1Score" class="text-2xl font-black text-primary blue-glow">0</span>
+            <span class="text-[10px] text-on-surface-variant font-bold">점 (3목)</span>
+          </div>
+        </div>
+
+        <!-- Center Turn Indicator -->
+        <div class="px-3 flex flex-col items-center justify-center gap-1">
+          <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">TURN</span>
+          <div id="turnBadge" class="px-3 py-1 rounded-full bg-surface-container-highest border border-white/10 text-xs font-extrabold flex items-center gap-1 text-primary">
+            <span id="turnMark" class="font-black">O</span>
+            <span id="turnText">차례</span>
+          </div>
+          <span id="aiThinkingSpinner" class="hidden text-[10px] text-secondary font-bold animate-pulse flex items-center gap-1">
+            <span class="material-symbols-outlined text-xs animate-spin">sync</span> 계산 중...
+          </span>
+        </div>
+
+        <!-- Player 2 / AI Score -->
+        <div id="p2Card" class="flex-1 flex flex-col items-center p-2.5 rounded-xl bg-surface-container border-2 border-transparent transition-all">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-secondary coral-glow"></span>
+            <span id="p2Name" class="text-xs font-extrabold text-secondary">AI (X)</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="p2Score" class="text-2xl font-black text-secondary coral-glow">0</span>
+            <span class="text-[10px] text-on-surface-variant font-bold">점 (3목)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions Bar -->
+      <div class="flex items-center justify-between px-1">
+        <button id="changeSettingsBtn" class="text-xs font-bold text-on-surface-variant hover:text-on-surface flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-surface-container-high transition-all">
+          <span class="material-symbols-outlined text-sm">tune</span>
+          <span>설정 변경</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button id="undoMoveBtn" class="text-xs font-bold text-on-surface-variant hover:text-primary flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-surface-container-high transition-all disabled:opacity-30 disabled:pointer-events-none" disabled>
+            <span class="material-symbols-outlined text-sm">undo</span>
+            <span>한 수 물르기</span>
+          </button>
+
+          <button id="restartGameBtn" class="text-xs font-bold text-on-surface-variant hover:text-secondary flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-surface-container-high transition-all">
+            <span class="material-symbols-outlined text-sm">restart_alt</span>
+            <span>다시 시작</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4x4 Game Board -->
+      <div class="relative w-full aspect-square max-w-[400px] mx-auto glass-card rounded-2xl p-3 sm:p-4 shadow-2xl flex items-center justify-center">
+        <div id="boardGrid" class="grid grid-cols-4 gap-2.5 sm:gap-3 w-full h-full">
+          <!-- 16 Cells will be dynamically generated by JS -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center text-[11px] text-on-surface-variant/70 pt-2">
+    <span>4x4 Tactical Tic Tac Toe &bull; Built with Minimax AI & Firebase</span>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. HELP / RULES MODAL -->
+  <div id="rulesModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="glass-card rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 border border-white/10 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-2xl">menu_book</span>
+          <h3 class="text-lg font-extrabold text-on-surface">4x4 틱택토 게임 규칙</h3>
+        </div>
+        <button id="closeRulesBtn" class="text-on-surface-variant hover:text-on-surface p-1 rounded-lg hover:bg-white/10">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+        <!-- Rule 1: Instant Win -->
+        <div class="bg-surface-container p-3.5 rounded-xl border border-white/5 space-y-1.5">
+          <div class="flex items-center gap-2 text-primary font-bold text-sm">
+            <span class="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">1</span>
+            <span>기본 승리 조건 (4목 즉시 승리)</span>
+          </div>
+          <p class="text-on-surface-variant">
+            가로 4줄, 세로 4줄, 또는 주대각선 2줄 (총 10개 축) 중 <strong>한 줄에 같은 돌 4개</strong>를 먼저 놓으면 그 즉시 승리합니다!
+          </p>
+          <div class="text-[11px] text-amber-300/90 bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
+            ⚠️ <strong>주대각선 제약:</strong> 왼쪽위&rarr;오른쪽아래, 오른쪽위&rarr;왼쪽아래 총 2개 주대각선만 인정됩니다. 구석의 3칸짜리 짧은 대각선은 인정되지 않습니다.
+          </div>
+        </div>
+
+        <!-- Rule 2: Point System -->
+        <div class="bg-surface-container p-3.5 rounded-xl border border-white/5 space-y-2">
+          <div class="flex items-center gap-2 text-secondary font-bold text-sm">
+            <span class="w-5 h-5 rounded-full bg-secondary/20 text-secondary flex items-center justify-center text-xs">2</span>
+            <span>판정승 (연속 3목 점수 계산)</span>
+          </div>
+          <p class="text-on-surface-variant">
+            16칸이 모두 채워질 때까지 4목이 완성되지 않으면 <strong>연속 3목 점수 판정</strong>으로 승부를 가립니다.
+          </p>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li>총 10개 축(가로 4, 세로 4, 주대각선 2)에서 <strong>'연속된 3개 (O O O . 또는 . O O O)'</strong>의 개수를 각각 셉니다.</li>
+            <li>떨어져 있는 3개 (O O . O)는 점수로 인정하지 않습니다.</li>
+            <li>3목 점수가 더 높은 플레이어가 최종 승리하며, 점수가 같으면 무승부입니다.</li>
+          </ul>
+
+          <!-- Example Diagram -->
+          <div class="mt-2 p-2.5 rounded-lg bg-surface-container-highest border border-white/5 text-xs font-mono">
+            <div class="text-emerald-400 font-bold mb-1">✅ 점수 인정 예시:</div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded bg-primary/20 text-primary font-bold">O O O X</span>
+              <span class="text-on-surface-variant">&rarr; 연속 3목 1점 인정</span>
+            </div>
+            <div class="text-rose-400 font-bold mt-2 mb-1">❌ 점수 불인정 예시:</div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-white/10 text-on-surface-variant">O O X O</span>
+              <span class="text-on-surface-variant">&rarr; 떨어져 있음 (0점)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule 3: AI 난이도 -->
+        <div class="bg-surface-container p-3.5 rounded-xl border border-white/5 space-y-1.5">
+          <div class="flex items-center gap-2 text-tertiary font-bold text-sm">
+            <span class="w-5 h-5 rounded-full bg-tertiary/20 text-tertiary flex items-center justify-center text-xs">3</span>
+            <span>AI 난이도 안내</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="p-2 rounded bg-surface-container-high border border-white/5 text-center">
+              <div class="font-bold text-primary mb-0.5">초급 (Easy)</div>
+              <div class="text-[10px] text-on-surface-variant">랜덤 탐색 + 기초 노림수</div>
+            </div>
+            <div class="p-2 rounded bg-surface-container-high border border-white/5 text-center">
+              <div class="font-bold text-amber-300 mb-0.5">중급 (Med)</div>
+              <div class="text-[10px] text-on-surface-variant">Minimax Depth 2-3 기본 방어/공격</div>
+            </div>
+            <div class="p-2 rounded bg-surface-container-high border border-white/5 text-center">
+              <div class="font-bold text-secondary mb-0.5">고급 (Hard)</div>
+              <div class="text-[10px] text-on-surface-variant">Alpha-Beta 완전 탐색 & 연속 3목 최적화</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button id="understandRulesBtn" class="w-full py-2.5 rounded-xl bg-primary text-on-primary font-bold text-sm hover:brightness-110 transition-all">
+        이해했습니다! 게임 시작
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. GAME OVER MODAL -->
+  <div id="gameOverModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="glass-card rounded-2xl max-w-sm w-full p-6 text-center space-y-5 border border-white/10 shadow-2xl animate-pop">
+      <!-- Winner Icon Badge -->
+      <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 border border-white/10 flex items-center justify-center shadow-lg">
+        <span id="goTrophyIcon" class="material-symbols-outlined text-4xl text-yellow-400">emoji_events</span>
+      </div>
+
+      <!-- Title & Subtitle -->
+      <div class="space-y-1">
+        <h3 id="goResultTitle" class="text-2xl font-black text-on-surface">승리하였습니다!</h3>
+        <p id="goResultSubtitle" class="text-xs font-semibold text-tertiary">4목 즉시 승리</p>
+      </div>
+
+      <!-- Score Comparison Box -->
+      <div class="p-3.5 rounded-xl bg-surface-container border border-white/5 space-y-2">
+        <div class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">최종 연속 3목 점수 현황</div>
+        <div class="flex items-center justify-around py-1">
+          <div class="text-center">
+            <div id="goP1Label" class="text-xs font-extrabold text-primary">P1 (O)</div>
+            <div id="goP1Score" class="text-xl font-black text-primary">0점</div>
+          </div>
+          <div class="text-lg font-black text-on-surface-variant/40">VS</div>
+          <div class="text-center">
+            <div id="goP2Label" class="text-xs font-extrabold text-secondary">AI (X)</div>
+            <div id="goP2Score" class="text-xl font-black text-secondary">0점</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Firestore Sync Status -->
+      <div id="goDbSyncText" class="text-[11px] text-on-surface-variant/80 flex items-center justify-center gap-1">
+        <span class="material-symbols-outlined text-xs text-emerald-400 animate-pulse">cloud_done</span>
+        <span>Firestore 'matches' 컬렉션에 저장됨</span>
+      </div>
+
+      <!-- Actions -->
+      <div class="space-y-2 pt-1">
+        <button id="goPlayAgainBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-primary-container to-primary text-on-primary-container font-extrabold text-sm shadow-lg hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-lg">replay</span>
+          <span>다시 게임하기</span>
+        </button>
+
+        <button id="goViewHistoryBtn" class="w-full py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-bold text-xs transition-all">
+          전적 기록 확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MATCH HISTORY MODAL -->
+  <div id="historyModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="glass-card rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col p-5 border border-white/10 shadow-2xl animate-pop">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">history</span>
+          <h3 class="text-lg font-extrabold text-on-surface">최근 대진 기록 (Firestore)</h3>
+        </div>
+        <button id="closeHistoryBtn" class="text-on-surface-variant hover:text-on-surface p-1 rounded-lg hover:bg-white/10">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- History List Container -->
+      <div id="historyListContainer" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+        <div class="text-center py-8 text-on-surface-variant text-xs">
+          <span class="material-symbols-outlined text-3xl animate-spin mb-2 block">sync</span>
+          기록을 불러오는 중입니다...
+        </div>
+      </div>
+
+      <!-- Footer Note -->
+      <div class="pt-3 border-t border-white/10 text-center text-[11px] text-on-surface-variant/70">
+        Firestore DB <code class="text-primary font-mono">matches</code> 컬렉션에 자동 기록됩니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT ENGINE ==================== -->
+  <script type="module">
+    // Firebase v10 Modular SDK via CDN
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, serverTimestamp, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Firebase Config (User requested structure)
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "x4-tic-tac-toe-8eb11.firebaseapp.com",
+      projectId: "x4-tic-tac-toe-8eb11",
+      storageBucket: "x4-tic-tac-toe-8eb11.firebasestorage.app",
+      messagingSenderId: "38852885418",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Initialize Firebase
+    let db = null;
+    let isDbOnline = false;
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      isDbOnline = true;
+      updateDbBadge(true, "Firestore 연결됨");
+    } catch (e) {
+      console.warn("Firestore initialization notice:", e);
+      updateDbBadge(false, "로컬 캐시 사용 중");
+    }
+
+    function updateDbBadge(online, msg) {
+      const dot = document.getElementById("dbStatusDot");
+      const text = document.getElementById("dbStatusText");
+      if (dot && text) {
+        dot.className = `w-2 h-2 rounded-full ${online ? 'bg-emerald-400' : 'bg-amber-400'}`;
+        text.innerText = msg;
+      }
+    }
+
+    // ================= GAME LOGIC & STATE =================
+    
+    // 10 Axes for 4x4 Grid (4 rows, 4 cols, 2 main diagonals)
+    const AXES = [
+      // Rows
+      [0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15],
+      // Cols
+      [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15],
+      // Main Diagonals (Top-Left -> Bottom-Right & Top-Right -> Bottom-Left)
+      [0, 5, 10, 15], [3, 6, 9, 12]
+    ];
+
+    // State
+    let gameState = {
+      board: Array(16).fill(null),
+      currentTurn: 'O', // 'O' or 'X'
+      gameMode: 'AI', // 'AI' or 'PassAndPlay'
+      humanPlayer: 'O', // 'O' (First) or 'X' (Second) in AI mode
+      aiDifficulty: 'Hard', // 'Easy', 'Medium', 'Hard'
+      isGameOver: false,
+      moveHistory: [], // [ { index, player }, ... ]
+      winner: null, // 'O', 'X', 'Draw'
+      winType: null, // '4-in-a-row' or '3-point-draw'
+      p1Score: 0,
+      p2Score: 0,
+      winningLine: null // array of cell indices if 4-in-a-row
+    };
+
+    // Local Storage History Fallback
+    const LOCAL_HISTORY_KEY = 'x4_tictactoe_matches_history';
+
+    function getLocalHistory() {
+      try {
+        const raw = localStorage.getItem(LOCAL_HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalHistory(matchData) {
+      try {
+        const history = getLocalHistory();
+        history.unshift(matchData);
+        if (history.length > 30) history.pop();
+        localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(history));
+      } catch (e) {
+        console.error("Local history save error", e);
+      }
+    }
+
+    // ================= RULES ENGINE =================
+
+    // Check 4-in-a-row instant win
+    function check4InARow(board) {
+      for (const axis of AXES) {
+        const [a, b, c, d] = axis;
+        if (board[a] && board[a] === board[b] && board[a] === board[c] && board[a] === board[d]) {
+          return { winner: board[a], line: axis };
+        }
+      }
+      return null;
+    }
+
+    // Count continuous 3-in-a-row for a mark ('O' or 'X')
+    // Continuous 3 means in a 4-cell axis [p0, p1, p2, p3]:
+    // - Sub-triplet 1: (p0, p1, p2) all match player mark
+    // - Sub-triplet 2: (p1, p2, p3) all match player mark
+    // Discontinuous (e.g. O O . O) yields 0.
+    function count3InARow(board, mark) {
+      let score = 0;
+      for (const axis of AXES) {
+        const [p0, p1, p2, p3] = axis;
+        // Check sub-triplet 1 (indices 0, 1, 2)
+        if (board[p0] === mark && board[p1] === mark && board[p2] === mark) {
+          score++;
+        }
+        // Check sub-triplet 2 (indices 1, 2, 3)
+        if (board[p1] === mark && board[p2] === mark && board[p3] === mark) {
+          score++;
+        }
+      }
+      return score;
+    }
+
+    // Compute live 3-in-a-row scores for both players
+    function calculateLiveScores(board) {
+      // In our design:
+      // Player 1 is always 'O' mark
+      // Player 2 / AI is always 'X' mark
+      const p13 = count3InARow(board, 'O');
+      const p23 = count3InARow(board, 'X');
+      return { p1Score: p13, p2Score: p23 };
+    }
+
+    // ================= AI MINIMAX ENGINE =================
+
+    function getEmptyIndices(board) {
+      const empties = [];
+      for (let i = 0; i < 16; i++) {
+        if (board[i] === null) empties.push(i);
+      }
+      return empties;
+    }
+
+    // Heuristic board evaluation for Minimax
+    function evaluateBoardHeuristic(board, aiMark) {
+      const opponentMark = aiMark === 'O' ? 'X' : 'O';
+
+      // 1. Instant win check
+      const win4 = check4InARow(board);
+      if (win4) {
+        return win4.winner === aiMark ? 10000 : -10000;
+      }
+
+      // 2. 3-in-a-row continuous scores difference
+      const ai3 = count3InARow(board, aiMark);
+      const opp3 = count3InARow(board, opponentMark);
+      let score = (ai3 - opp3) * 150;
+
+      // 3. Center square control bonus (cells 5, 6, 9, 10)
+      const centers = [5, 6, 9, 10];
+      for (const c of centers) {
+        if (board[c] === aiMark) score += 20;
+        else if (board[c] === opponentMark) score -= 20;
+      }
+
+      // 4. Open 2-in-a-row / 3-in-a-row potential threats
+      for (const axis of AXES) {
+        let aiCount = 0;
+        let oppCount = 0;
+        let emptyCount = 0;
+
+        for (const idx of axis) {
+          if (board[idx] === aiMark) aiCount++;
+          else if (board[idx] === opponentMark) oppCount++;
+          else emptyCount++;
+        }
+
+        if (aiCount === 3 && emptyCount === 1) score += 80;
+        if (oppCount === 3 && emptyCount === 1) score -= 90; // Heavily penalize opponent 3-in-a-row setups
+        if (aiCount === 2 && emptyCount === 2) score += 15;
+      }
+
+      return score;
+    }
+
+    function minimaxAlphaBeta(board, depth, alpha, beta, isMaximizing, aiMark, maxDepth) {
+      const winResult = check4InARow(board);
+      if (winResult) {
+        return winResult.winner === aiMark ? (10000 + depth) : (-10000 - depth);
+      }
+
+      const emptyCells = getEmptyIndices(board);
+      if (emptyCells.length === 0 || depth >= maxDepth) {
+        return evaluateBoardHeuristic(board, aiMark);
+      }
+
+      const opponentMark = aiMark === 'O' ? 'X' : 'O';
+
+      if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (const idx of emptyCells) {
+          board[idx] = aiMark;
+          const evaluation = minimaxAlphaBeta(board, depth + 1, alpha, beta, false, aiMark, maxDepth);
+          board[idx] = null;
+          maxEval = Math.max(maxEval, evaluation);
+          alpha = Math.max(alpha, evaluation);
+          if (beta <= alpha) break; // Alpha-beta prune
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (const idx of emptyCells) {
+          board[idx] = opponentMark;
+          const evaluation = minimaxAlphaBeta(board, depth + 1, alpha, beta, true, aiMark, maxDepth);
+          board[idx] = null;
+          minEval = Math.min(minEval, evaluation);
+          beta = Math.min(beta, evaluation);
+          if (beta <= alpha) break; // Alpha-beta prune
+        }
+        return minEval;
+      }
+    }
+
+    // AI Move Selector based on difficulty
+    function computeAiMove(board, aiMark, difficulty) {
+      const emptyCells = getEmptyIndices(board);
+      if (emptyCells.length === 0) return -1;
+
+      const opponentMark = aiMark === 'O' ? 'X' : 'O';
+
+      // 1. Always check immediate 4-in-a-row win
+      for (const idx of emptyCells) {
+        board[idx] = aiMark;
+        if (check4InARow(board)) {
+          board[idx] = null;
+          return idx;
+        }
+        board[idx] = null;
+      }
+
+      // 2. Always check immediate 4-in-a-row block
+      for (const idx of emptyCells) {
+        board[idx] = opponentMark;
+        if (check4InARow(board)) {
+          board[idx] = null;
+          return idx;
+        }
+        board[idx] = null;
+      }
+
+      // EASY Difficulty: Random with occasional smart play
+      if (difficulty === 'Easy') {
+        if (Math.random() < 0.3) {
+          // Look for 3-in-a-row setup
+          for (const idx of emptyCells) {
+            board[idx] = aiMark;
+            if (count3InARow(board, aiMark) > count3InARow(board, aiMark)) {
+              board[idx] = null;
+              return idx;
+            }
+            board[idx] = null;
+          }
+        }
+        return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      }
+
+      // MEDIUM Difficulty: Minimax Depth 2
+      if (difficulty === 'Medium') {
+        let bestMove = emptyCells[0];
+        let bestEval = -Infinity;
+
+        for (const idx of emptyCells) {
+          board[idx] = aiMark;
+          const evalScore = minimaxAlphaBeta(board, 0, -Infinity, Infinity, false, aiMark, 2);
+          board[idx] = null;
+
+          if (evalScore > bestEval) {
+            bestEval = evalScore;
+            bestMove = idx;
+          }
+        }
+        return bestMove;
+      }
+
+      // HARD Difficulty: Minimax Alpha-Beta Depth 4-5
+      if (difficulty === 'Hard') {
+        let bestMove = emptyCells[0];
+        let bestEval = -Infinity;
+        const maxSearchDepth = emptyCells.length > 12 ? 3 : (emptyCells.length > 8 ? 4 : 5);
+
+        for (const idx of emptyCells) {
+          board[idx] = aiMark;
+          const evalScore = minimaxAlphaBeta(board, 0, -Infinity, Infinity, false, aiMark, maxSearchDepth);
+          board[idx] = null;
+
+          if (evalScore > bestEval) {
+            bestEval = evalScore;
+            bestMove = idx;
+          }
+        }
+        return bestMove;
+      }
+
+      return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+    }
+
+    // ================= UI CONTROLLER & RENDERING =================
+
+    const dom = {
+      setupCard: document.getElementById('setupCard'),
+      gamePanel: document.getElementById('gamePanel'),
+      boardGrid: document.getElementById('boardGrid'),
+      modeAiBtn: document.getElementById('modeAiBtn'),
+      modePassBtn: document.getElementById('modePassBtn'),
+      aiOptionsGroup: document.getElementById('aiOptionsGroup'),
+      turnFirstBtn: document.getElementById('turnFirstBtn'),
+      turnSecondBtn: document.getElementById('turnSecondBtn'),
+      diffEasyBtn: document.getElementById('diffEasyBtn'),
+      diffMediumBtn: document.getElementById('diffMediumBtn'),
+      diffHardBtn: document.getElementById('diffHardBtn'),
+      startGameBtn: document.getElementById('startGameBtn'),
+      
+      p1Card: document.getElementById('p1Card'),
+      p2Card: document.getElementById('p2Card'),
+      p1Name: document.getElementById('p1Name'),
+      p2Name: document.getElementById('p2Name'),
+      p1Score: document.getElementById('p1Score'),
+      p2Score: document.getElementById('p2Score'),
+      turnMark: document.getElementById('turnMark'),
+      turnText: document.getElementById('turnText'),
+      turnBadge: document.getElementById('turnBadge'),
+      aiThinkingSpinner: document.getElementById('aiThinkingSpinner'),
+      
+      changeSettingsBtn: document.getElementById('changeSettingsBtn'),
+      undoMoveBtn: document.getElementById('undoMoveBtn'),
+      restartGameBtn: document.getElementById('restartGameBtn'),
+      
+      // Modals
+      openRulesBtn: document.getElementById('openRulesBtn'),
+      closeRulesBtn: document.getElementById('closeRulesBtn'),
+      understandRulesBtn: document.getElementById('understandRulesBtn'),
+      rulesModal: document.getElementById('rulesModal'),
+      
+      openHistoryBtn: document.getElementById('openHistoryBtn'),
+      closeHistoryBtn: document.getElementById('closeHistoryBtn'),
+      historyModal: document.getElementById('historyModal'),
+      historyListContainer: document.getElementById('historyListContainer'),
+      
+      gameOverModal: document.getElementById('gameOverModal'),
+      goTrophyIcon: document.getElementById('goTrophyIcon'),
+      goResultTitle: document.getElementById('goResultTitle'),
+      goResultSubtitle: document.getElementById('goResultSubtitle'),
+      goP1Label: document.getElementById('goP1Label'),
+      goP2Label: document.getElementById('goP2Label'),
+      goP1Score: document.getElementById('goP1Score'),
+      goP2Score: document.getElementById('goP2Score'),
+      goDbSyncText: document.getElementById('goDbSyncText'),
+      goPlayAgainBtn: document.getElementById('goPlayAgainBtn'),
+      goViewHistoryBtn: document.getElementById('goViewHistoryBtn')
+    };
+
+    function initEvents() {
+      // Setup Mode Switches
+      dom.modeAiBtn.addEventListener('click', () => {
+        gameState.gameMode = 'AI';
+        updateSetupUI();
+      });
+
+      dom.modePassBtn.addEventListener('click', () => {
+        gameState.gameMode = 'PassAndPlay';
+        updateSetupUI();
+      });
+
+      // AI Options
+      dom.turnFirstBtn.addEventListener('click', () => {
+        gameState.humanPlayer = 'O';
+        updateSetupUI();
+      });
+
+      dom.turnSecondBtn.addEventListener('click', () => {
+        gameState.humanPlayer = 'X';
+        updateSetupUI();
+      });
+
+      dom.diffEasyBtn.addEventListener('click', () => {
+        gameState.aiDifficulty = 'Easy';
+        updateSetupUI();
+      });
+
+      dom.diffMediumBtn.addEventListener('click', () => {
+        gameState.aiDifficulty = 'Medium';
+        updateSetupUI();
+      });
+
+      dom.diffHardBtn.addEventListener('click', () => {
+        gameState.aiDifficulty = 'Hard';
+        updateSetupUI();
+      });
+
+      // Start & Restart
+      dom.startGameBtn.addEventListener('click', () => {
+        dom.setupCard.classList.add('hidden');
+        dom.gamePanel.classList.remove('hidden');
+        resetGame();
+      });
+
+      dom.changeSettingsBtn.addEventListener('click', () => {
+        dom.setupCard.classList.remove('hidden');
+      });
+
+      dom.restartGameBtn.addEventListener('click', () => {
+        resetGame();
+      });
+
+      dom.undoMoveBtn.addEventListener('click', () => {
+        undoMove();
+      });
+
+      // Modals
+      dom.openRulesBtn.addEventListener('click', () => dom.rulesModal.classList.remove('hidden'));
+      dom.closeRulesBtn.addEventListener('click', () => dom.rulesModal.classList.add('hidden'));
+      dom.understandRulesBtn.addEventListener('click', () => dom.rulesModal.classList.add('hidden'));
+
+      dom.openHistoryBtn.addEventListener('click', () => {
+        dom.historyModal.classList.remove('hidden');
+        loadHistoryList();
+      });
+
+      dom.closeHistoryBtn.addEventListener('click', () => dom.historyModal.classList.add('hidden'));
+
+      dom.goPlayAgainBtn.addEventListener('click', () => {
+        dom.gameOverModal.classList.add('hidden');
+        resetGame();
+      });
+
+      dom.goViewHistoryBtn.addEventListener('click', () => {
+        dom.gameOverModal.classList.add('hidden');
+        dom.historyModal.classList.remove('hidden');
+        loadHistoryList();
+      });
+    }
+
+    function updateSetupUI() {
+      // Mode buttons styling
+      if (gameState.gameMode === 'AI') {
+        dom.modeAiBtn.className = "p-3.5 rounded-xl border-2 border-primary bg-primary/10 text-primary font-bold text-sm flex flex-col items-center gap-1.5 transition-all shadow-md";
+        dom.modePassBtn.className = "p-3.5 rounded-xl border-2 border-transparent bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-bold text-sm flex flex-col items-center gap-1.5 transition-all";
+        dom.aiOptionsGroup.classList.remove('hidden');
+      } else {
+        dom.modeAiBtn.className = "p-3.5 rounded-xl border-2 border-transparent bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant font-bold text-sm flex flex-col items-center gap-1.5 transition-all";
+        dom.modePassBtn.className = "p-3.5 rounded-xl border-2 border-secondary bg-secondary/10 text-secondary font-bold text-sm flex flex-col items-center gap-1.5 transition-all shadow-md";
+        dom.aiOptionsGroup.classList.add('hidden');
+      }
+
+      // Human Turn buttons
+      if (gameState.humanPlayer === 'O') {
+        dom.turnFirstBtn.className = "py-2 rounded-lg text-xs font-bold border border-primary bg-primary/20 text-primary";
+        dom.turnSecondBtn.className = "py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant";
+      } else {
+        dom.turnFirstBtn.className = "py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant";
+        dom.turnSecondBtn.className = "py-2 rounded-lg text-xs font-bold border border-secondary bg-secondary/20 text-secondary";
+      }
+
+      // Difficulty buttons
+      dom.diffEasyBtn.className = gameState.aiDifficulty === 'Easy' 
+        ? "py-2 rounded-lg text-xs font-bold border border-emerald-400 bg-emerald-400/20 text-emerald-400"
+        : "py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant";
+
+      dom.diffMediumBtn.className = gameState.aiDifficulty === 'Medium' 
+        ? "py-2 rounded-lg text-xs font-bold border border-amber-400 bg-amber-400/20 text-amber-400"
+        : "py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant";
+
+      dom.diffHardBtn.className = gameState.aiDifficulty === 'Hard' 
+        ? "py-2 rounded-lg text-xs font-bold border border-secondary bg-secondary/20 text-secondary"
+        : "py-2 rounded-lg text-xs font-bold border border-white/5 bg-surface-container-high text-on-surface-variant";
+    }
+
+    function resetGame() {
+      gameState.board = Array(16).fill(null);
+      gameState.currentTurn = 'O'; // Game always starts with 'O'
+      gameState.isGameOver = false;
+      gameState.moveHistory = [];
+      gameState.winner = null;
+      gameState.winType = null;
+      gameState.p1Score = 0;
+      gameState.p2Score = 0;
+      gameState.winningLine = null;
+
+      // Header Labels
+      if (gameState.gameMode === 'AI') {
+        dom.p1Name.innerText = gameState.humanPlayer === 'O' ? "플레이어 (O)" : "AI (O)";
+        dom.p2Name.innerText = gameState.humanPlayer === 'X' ? "플레이어 (X)" : `AI [${gameState.aiDifficulty}] (X)`;
+      } else {
+        dom.p1Name.innerText = "Player 1 (O)";
+        dom.p2Name.innerText = "Player 2 (X)";
+      }
+
+      renderBoard();
+      updateScoreboardUI();
+
+      // If AI mode and human chose Second ('X'), AI moves first as 'O'!
+      if (gameState.gameMode === 'AI' && gameState.humanPlayer === 'X') {
+        triggerAiTurn();
+      }
+    }
+
+    function renderBoard() {
+      dom.boardGrid.innerHTML = '';
+
+      for (let i = 0; i < 16; i++) {
+        const val = gameState.board[i];
+        const btn = document.createElement('button');
+        
+        let cellClass = "w-full h-full aspect-square rounded-xl flex items-center justify-center font-black text-2xl sm:text-3xl transition-all cursor-pointer ";
+        
+        if (val === null) {
+          cellClass += "neumorphic-cell text-transparent";
+        } else {
+          cellClass += "neumorphic-pressed ";
+          if (val === 'O') {
+            cellClass += "text-primary blue-glow animate-pop";
+          } else {
+            cellClass += "text-secondary coral-glow animate-pop";
+          }
+        }
+
+        // Highlight winning cells
+        if (gameState.winningLine && gameState.winningLine.includes(i)) {
+          cellClass += " winning-cell";
+        }
+
+        btn.className = cellClass;
+        btn.innerHTML = val ? val : '';
+        btn.disabled = gameState.isGameOver || val !== null || isAiThinking();
+
+        btn.addEventListener('click', () => handleCellClick(i));
+        dom.boardGrid.appendChild(btn);
+      }
+    }
+
+    function isAiThinking() {
+      if (gameState.gameMode !== 'AI' || gameState.isGameOver) return false;
+      const aiMark = gameState.humanPlayer === 'O' ? 'X' : 'O';
+      return gameState.currentTurn === aiMark;
+    }
+
+    function handleCellClick(index) {
+      if (gameState.isGameOver || gameState.board[index] !== null) return;
+      
+      // In AI mode, check if it's human turn
+      if (gameState.gameMode === 'AI') {
+        if (gameState.currentTurn !== gameState.humanPlayer) return;
+      }
+
+      executeMove(index, gameState.currentTurn);
+    }
+
+    function executeMove(index, mark) {
+      gameState.board[index] = mark;
+      gameState.moveHistory.push({ index, player: mark });
+
+      // Haptic feedback if supported
+      if ('vibrate' in navigator) {
+        navigator.vibrate(15);
+      }
+
+      // Live 3-in-a-row scores update
+      const liveScores = calculateLiveScores(gameState.board);
+      gameState.p1Score = liveScores.p1Score;
+      gameState.p2Score = liveScores.p2Score;
+
+      // 1. Check 4-in-a-row instant victory
+      const win4 = check4InARow(gameState.board);
+      if (win4) {
+        gameState.isGameOver = true;
+        gameState.winner = win4.winner;
+        gameState.winType = '4-in-a-row';
+        gameState.winningLine = win4.line;
+        
+        renderBoard();
+        updateScoreboardUI();
+        handleGameOver();
+        return;
+      }
+
+      // 2. Check full board (16 cells filled) -> 3-in-a-row tiebreaker
+      const emptyCells = getEmptyIndices(gameState.board);
+      if (emptyCells.length === 0) {
+        gameState.isGameOver = true;
+        gameState.winType = '3-point-draw';
+
+        if (gameState.p1Score > gameState.p2Score) {
+          gameState.winner = 'O'; // Player 1
+        } else if (gameState.p2Score > gameState.p1Score) {
+          gameState.winner = 'X'; // Player 2 / AI
+        } else {
+          gameState.winner = 'Draw';
+        }
+
+        renderBoard();
+        updateScoreboardUI();
+        handleGameOver();
+        return;
+      }
+
+      // Switch turn
+      gameState.currentTurn = gameState.currentTurn === 'O' ? 'X' : 'O';
+      
+      renderBoard();
+      updateScoreboardUI();
+
+      // Trigger AI turn if applicable
+      if (gameState.gameMode === 'AI' && !gameState.isGameOver) {
+        const aiMark = gameState.humanPlayer === 'O' ? 'X' : 'O';
+        if (gameState.currentTurn === aiMark) {
+          triggerAiTurn();
+        }
+      }
+    }
+
+    function triggerAiTurn() {
+      dom.aiThinkingSpinner.classList.remove('hidden');
+      const aiMark = gameState.humanPlayer === 'O' ? 'X' : 'O';
+
+      // Slight delay so thinking spinner is visible and smooth
+      setTimeout(() => {
+        if (gameState.isGameOver) return;
+        const aiMove = computeAiMove(gameState.board, aiMark, gameState.aiDifficulty);
+        dom.aiThinkingSpinner.classList.add('hidden');
+        if (aiMove !== -1) {
+          executeMove(aiMove, aiMark);
+        }
+      }, 300);
+    }
+
+    function undoMove() {
+      if (gameState.moveHistory.length === 0 || gameState.isGameOver) return;
+
+      if (gameState.gameMode === 'PassAndPlay') {
+        const last = gameState.moveHistory.pop();
+        gameState.board[last.index] = null;
+        gameState.currentTurn = last.player;
+      } else {
+        // AI mode: undo both AI move and Human move
+        if (gameState.moveHistory.length >= 2) {
+          const last1 = gameState.moveHistory.pop();
+          const last2 = gameState.moveHistory.pop();
+          gameState.board[last1.index] = null;
+          gameState.board[last2.index] = null;
+          gameState.currentTurn = gameState.humanPlayer;
+        } else if (gameState.moveHistory.length === 1) {
+          const last = gameState.moveHistory.pop();
+          gameState.board[last.index] = null;
+          gameState.currentTurn = gameState.humanPlayer;
+        }
+      }
+
+      const liveScores = calculateLiveScores(gameState.board);
+      gameState.p1Score = liveScores.p1Score;
+      gameState.p2Score = liveScores.p2Score;
+
+      renderBoard();
+      updateScoreboardUI();
+    }
+
+    function updateScoreboardUI() {
+      dom.p1Score.innerText = gameState.p1Score;
+      dom.p2Score.innerText = gameState.p2Score;
+
+      dom.turnMark.innerText = gameState.currentTurn;
+      dom.turnText.innerText = "차례";
+
+      if (gameState.currentTurn === 'O') {
+        dom.p1Card.className = "flex-1 flex flex-col items-center p-2.5 rounded-xl bg-surface-container border-2 border-primary shadow-lg transition-all";
+        dom.p2Card.className = "flex-1 flex flex-col items-center p-2.5 rounded-xl bg-surface-container border-2 border-transparent transition-all opacity-80";
+        dom.turnBadge.className = "px-3 py-1 rounded-full bg-primary/20 border border-primary/30 text-xs font-extrabold flex items-center gap-1 text-primary";
+      } else {
+        dom.p1Card.className = "flex-1 flex flex-col items-center p-2.5 rounded-xl bg-surface-container border-2 border-transparent transition-all opacity-80";
+        dom.p2Card.className = "flex-1 flex flex-col items-center p-2.5 rounded-xl bg-surface-container border-2 border-secondary shadow-lg transition-all";
+        dom.turnBadge.className = "px-3 py-1 rounded-full bg-secondary/20 border border-secondary/30 text-xs font-extrabold flex items-center gap-1 text-secondary";
+      }
+
+      dom.undoMoveBtn.disabled = gameState.moveHistory.length === 0 || gameState.isGameOver;
+    }
+
+    // ================= GAME OVER & FIRESTORE SAVING =================
+
+    async function handleGameOver() {
+      let winnerRole = "Draw";
+      
+      if (gameState.winner === 'O') {
+        winnerRole = (gameState.gameMode === 'AI' && gameState.humanPlayer === 'X') ? "AI" : "Player1";
+      } else if (gameState.winner === 'X') {
+        winnerRole = (gameState.gameMode === 'AI' && gameState.humanPlayer === 'X') ? "Player1" : (gameState.gameMode === 'AI' ? "AI" : "Player2");
+      }
+
+      // Populate Modal Content
+      if (winnerRole === 'Draw') {
+        dom.goTrophyIcon.innerText = "handshake";
+        dom.goResultTitle.innerText = "무승부 (Draw)";
+        dom.goResultSubtitle.innerText = "16칸이 채워졌고 연속 3목 점수가 동일합니다";
+      } else {
+        dom.goTrophyIcon.innerText = "emoji_events";
+        dom.goResultTitle.innerText = `${winnerRole === 'Player1' ? 'Player 1' : (winnerRole === 'Player2' ? 'Player 2' : 'AI')} 승리!`;
+        dom.goResultSubtitle.innerText = gameState.winType === '4-in-a-row' ? "🎉 4목 즉시 승리!" : "🏆 3목 연속 점수 판정 승리!";
+      }
+
+      dom.goP1Score.innerText = `${gameState.p1Score}점`;
+      dom.goP2Score.innerText = `${gameState.p2Score}점`;
+
+      dom.gameOverModal.classList.remove('hidden');
+
+      // Prepare Firestore payload as requested in prompt:
+      const matchPayload = {
+        mode: gameState.gameMode === 'AI' ? "vs_AI" : "PassAndPlay",
+        aiDifficulty: gameState.gameMode === 'AI' ? gameState.aiDifficulty : null, // "Easy" | "Medium" | "Hard" | null
+        winner: winnerRole, // "Player1" | "Player2" | "AI" | "Draw"
+        winType: gameState.winType, // "4-in-a-row" | "3-point-draw"
+        scores: {
+          "p1_3목": gameState.p1Score,
+          "p2_3목": gameState.p2Score
+        },
+        moves: gameState.moveHistory.map((m, idx) => ({
+          turn: idx + 1,
+          player: m.player,
+          row: Math.floor(m.index / 4),
+          col: m.index % 4
+        })),
+        createdAt: isDbOnline ? serverTimestamp() : new Date().toISOString()
+      };
+
+      // Always save locally first as fallback
+      saveLocalHistory({
+        ...matchPayload,
+        createdAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+
+      // Try adding document to Firestore 'matches' collection
+      if (isDbOnline && db) {
+        try {
+          dom.goDbSyncText.innerHTML = `<span class="material-symbols-outlined text-xs text-amber-400 animate-spin">sync</span> Firestore 동기화 중...`;
+          await addDoc(collection(db, 'matches'), matchPayload);
+          dom.goDbSyncText.innerHTML = `<span class="material-symbols-outlined text-xs text-emerald-400">cloud_done</span> Firestore 'matches' 컬렉션에 자동 저장됨`;
+        } catch (e) {
+          console.warn("Firestore addDoc error (falling back to local):", e);
+          dom.goDbSyncText.innerHTML = `<span class="material-symbols-outlined text-xs text-amber-400">storage</span> 로컬 캐시에 저장됨`;
+        }
+      } else {
+        dom.goDbSyncText.innerHTML = `<span class="material-symbols-outlined text-xs text-amber-400">storage</span> 로컬 전적에 저장됨`;
+      }
+    }
+
+    async function loadHistoryList() {
+      dom.historyListContainer.innerHTML = `
+        <div class="text-center py-8 text-on-surface-variant text-xs">
+          <span class="material-symbols-outlined text-2xl animate-spin mb-1 block text-primary">sync</span>
+          전적 기록을 가져오는 중...
+        </div>
+      `;
+
+      let matches = [];
+
+      if (isDbOnline && db) {
+        try {
+          const q = query(collection(db, 'matches'), orderBy('createdAt', 'desc'), limit(15));
+          const querySnapshot = await getDocs(q);
+          querySnapshot.forEach((docSnap) => {
+            matches.push(docSnap.data());
+          });
+        } catch (e) {
+          console.warn("Firestore fetch error, loading local history:", e);
+        }
+      }
+
+      if (matches.length === 0) {
+        matches = getLocalHistory();
+      }
+
+      if (matches.length === 0) {
+        dom.historyListContainer.innerHTML = `
+          <div class="text-center py-8 text-on-surface-variant text-xs space-y-2">
+            <span class="material-symbols-outlined text-3xl opacity-40">inbox</span>
+            <p>아직 등록된 대진 기록이 없습니다.</p>
+            <p class="text-[10px]">첫 게임을 완료하면 자동으로 'matches' 컬렉션에 기록됩니다!</p>
+          </div>
+        `;
+        return;
+      }
+
+      dom.historyListContainer.innerHTML = matches.map((m, idx) => {
+        const winBadge = m.winner === 'Draw' ? 'bg-amber-500/20 text-amber-300' : 'bg-primary/20 text-primary';
+        const dateStr = m.createdAt && m.createdAt.toDate ? m.createdAt.toDate().toLocaleString('ko-KR') : (m.createdAt || '최근');
+        const p1Score = m.scores ? m.scores["p1_3목"] || 0 : 0;
+        const p2Score = m.scores ? m.scores["p2_3목"] || 0 : 0;
+
+        return `
+          <div class="p-3.5 rounded-xl bg-surface-container border border-white/5 space-y-2 hover:border-white/10 transition-all">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${winBadge}">
+                  ${m.winner === 'Draw' ? '무승부' : `${m.winner} 승리`}
+                </span>
+                <span class="text-xs font-bold text-on-surface">
+                  ${m.mode === 'vs_AI' ? `vs AI (${m.aiDifficulty || 'Hard'})` : 'Pass & Play (2인)'}
+                </span>
+              </div>
+              <span class="text-[10px] text-on-surface-variant/70">${dateStr}</span>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-1 border-t border-white/5">
+              <span class="text-on-surface-variant">
+                승리 유형: <strong class="text-on-surface">${m.winType === '4-in-a-row' ? '4목 즉시승' : '3목 점수판정'}</strong>
+              </span>
+              <span class="font-mono text-primary font-bold">
+                P1: ${p1Score}점 vs P2: ${p2Score}점
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Initialize Page
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      updateSetupUI();
+    });
+  </script>
+</body>
+</html>
+
+
